@@ -1,8 +1,17 @@
 -- Extend the built-in OpenCode Go chip. Never register a second widget.
 local pace = require("./pace")
-local native = "#widgetbar .wg[data-widget='usage:opencode-go'] .wg-usage-stack"
+local chip = "#widgetbar .wg[data-widget='usage:opencode-go']"
+local native = chip .. " .wg-usage-stack"
 local limits, monthEnd, monthStart, sampledAt, lastCSS
 local pending, nextPoll = false, 0
+
+local function countdown(ms)
+	local hours = math.floor(ms / 3600000)
+	local minutes = math.floor(ms / 60000) % 60
+	if hours >= 24 then return string.format("%dd%dh", math.floor(hours / 24), hours % 24) end
+	if hours > 0 then return string.format("%dh%dm", hours, minutes) end
+	return if minutes > 0 then minutes .. "m" else "<1m"
+end
 
 local function update()
 	local now = os.time() * 1000
@@ -21,14 +30,17 @@ local function update()
 		else
 			local color = if used >= 1 then "bad" elseif used >= 0.8 then "warn" else "t1"
 			local fill = if used >= 1 then "#ff506e" elseif used >= 0.8 then "#efc447" else "#b482ef"
+			local tick = if estimated then "#a6a6b2" else "#dddde9"
 			table.insert(rules, string.format([[
 %s {position:relative}
-%s::before {content:'Mo';position:absolute;right:34px;top:0.5px;font-size:10.5px;color:var(--t3);line-height:14px}
-%s::after {content:'%.0f%%';height:18px;line-height:14px;text-align:right;width:51px;color:var(--%s);
+%s:has(.wg-usage-stack)::after {content:'%s';position:absolute;right:15px;top:2px;color:var(--t3);font-size:11px;line-height:14px;font-variant-numeric:tabular-nums}
+%s {position:relative;column-gap:13px}
+%s::before {content:'Mo';position:absolute;right:87px;top:0.5px;font-size:10.5px;color:var(--t3);line-height:14px}
+%s::after {content:'%.0f%%';box-sizing:border-box;height:18px;line-height:14px;text-align:right;width:104px;padding-right:51px;color:var(--%s);
   background-image:linear-gradient(90deg,%s,%s),linear-gradient(90deg,%s %.2f%%,#86869938 %.2f%%);
   background-size:1.5px 5px,100%% 2px;background-repeat:no-repeat;background-position:%.2f%% 100%%,0%% 100%%}
-]], native, native, native, used * 100, color, if estimated then "#a6a6b2" else "#dddde9",
-				if estimated then "#a6a6b2" else "#dddde9", fill, used * 100, used * 100, elapsed * 100))
+]], chip, chip, countdown(limit.window.resetsAt - now), native, native, native, used * 100, color,
+				tick, tick, fill, used * 100, used * 100, elapsed * 100))
 		end
 	end
 	local css = table.concat(rules, "\n")
