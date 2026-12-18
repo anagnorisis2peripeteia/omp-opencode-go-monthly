@@ -1,0 +1,7 @@
+schema = 1
+id = "opencode-go-monthly"
+name = "OpenCode Go usage"
+version = "0.2.0"
+description = "One 5-hour, weekly and billing-month gauge. A tick marks elapsed time on each bar."
+icon = "gauge"
+window = "window.luau"
